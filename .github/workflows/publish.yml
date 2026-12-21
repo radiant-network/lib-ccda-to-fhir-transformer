@@ -98,6 +98,30 @@ jobs:
       - if: failure()
         run: docker logs svc
 
+      # Known vulnerabilities in the image's system packages, high and critical ones with a fix
+      # available. It reports without failing the build for now. Rust crates are checked by
+      # ci.yml's cargo-deny job.
+      - name: scan
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ccda2fhir:test
+          version: v0.77.0
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+          format: table
+          output: ${{ runner.temp }}/scan.txt
+
+      - name: scan summary
+        run: |
+          {
+            echo "### Vulnerability scan (high and critical, fixable)"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/scan.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
       - if: env.PUBLISH == 'true'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
